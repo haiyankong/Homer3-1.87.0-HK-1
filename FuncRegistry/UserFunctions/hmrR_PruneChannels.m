@@ -126,24 +126,21 @@ for iBlk = 1:length(data)
     end
     
     chanList = chanList(:) & mlActMan{iBlk}(:,3);
-    
-    nChannelsFirstWavelength = length(chanList)/2;
 
-    firstWavelengthChannel_idx = chanList(1:nChannelsFirstWavelength);
-    secondWavelengthChannel_idx = chanList(nChannelsFirstWavelength+1:end);
-    
-    %set secondWavelengthChannel_idx to zero if firstWavelengthChannel_idx
-    %is zero and vice versa
-    secondWavelengthChannel_idx(~firstWavelengthChannel_idx) = 0; 
-    firstWavelengthChannel_idx(~secondWavelengthChannel_idx) = 0;
-    
-    % combine both
-    chanList = [firstWavelengthChannel_idx; secondWavelengthChannel_idx];
-    
-    % sanity check - total_num_channels should be number of channel pairs
-    total_num_channels_check = sum(chanList(1:nChannelsFirstWavelength) == chanList(nChannelsFirstWavelength+1:end));
-    
-    % update MeasListAct  
+    % Group measurements by source-detector pair.
+    % If any wavelength is inactive, exclude all wavelengths of that pair.
+    sdPairs = unique(MeasList(:,1:2), 'rows');
+
+    for iPair = 1:size(sdPairs, 1)
+        k = find(MeasList(:,1) == sdPairs(iPair,1) & ...
+                 MeasList(:,2) == sdPairs(iPair,2));
+
+        if any(~chanList(k))
+            chanList(k) = false;
+        end
+    end
+
+    % Update MeasListAct
     mlActAuto{iBlk} = mlAct_Initialize(chanList, MeasList);
 end
 
